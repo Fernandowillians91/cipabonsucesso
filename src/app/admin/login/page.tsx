@@ -8,10 +8,9 @@ export default function AdminLoginPage() {
       <div className="page-heading">
         <div className="eyebrow">Área dos membros · acesso restrito</div>
         <h1>Entrar para editar</h1>
-        <p>Entre com o e-mail e a senha da sua conta. O administrador da base libera o acesso de edição.</p>
+        <p>Entre com seu login no formato primeiro.último ou com o e-mail cadastrado. Use a senha que você definiu.</p>
       </div>
       <LoginForm />
     </main>
   );
 }
-

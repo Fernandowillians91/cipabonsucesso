@@ -37,8 +37,8 @@ Os módulos administrativos compartilham componentes e seguem configurações po
 
 1. Instale Node.js LTS.
 2. Crie um projeto no Supabase.
-3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase.
-4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql` e `supabase/migrations/20261209205221_branch_editor_role.sql`, nessa ordem.
+3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase. Para login com `primeiro.último`, configure também a chave `SUPABASE_SERVICE_ROLE_KEY` somente no servidor.
+4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql`, `supabase/migrations/20261209205221_branch_editor_role.sql` e `supabase/migrations/20261209233541_username_login_aliases.sql`, nessa ordem.
 5. Cadastre a base e o primeiro administrador conforme a seção abaixo.
 6. No terminal desta pasta, rode `npm install` e depois `npm run dev`.
 7. Abra `http://localhost:3000`.
@@ -79,16 +79,26 @@ where slug = 'bonsucesso'
 on conflict (user_id, branch_id) do update set role = excluded.role;
 ```
 
-Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso de edição.
+Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso de edição. Os logins podem usar o alias `primeiro.último` ou o e-mail da conta. Para cada alias, associe um registro em `public.login_aliases`; o acesso a essa tabela é exclusivo do servidor.
+
+Para criar um alias, use o UUID da conta já cadastrada no Auth:
+
+```sql
+insert into public.login_aliases (username, user_id)
+select 'primeiro.ultimo', id
+from auth.users
+where lower(email) = lower('EMAIL_DA_CONTA')
+on conflict (user_id) do update set username = excluded.username;
+```
 
 ## Publicar na Vercel
 
 1. Envie esta pasta para um repositório GitHub.
 2. Importe o repositório na Vercel.
-3. Em **Project Settings → Environment Variables**, configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_CIPA_BRANCH_SLUG`.
+3. Em **Project Settings → Environment Variables**, configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_CIPA_BRANCH_SLUG`. Para autenticação por alias, adicione `SUPABASE_SERVICE_ROLE_KEY` como variável privada do servidor.
 4. Publique o projeto e confirme o endereço de retorno do Auth do Supabase com o domínio publicado.
 
-Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. Não coloque a chave `service_role` no navegador, no GitHub ou em variáveis `NEXT_PUBLIC_*`. O isolamento dos registros depende das políticas RLS incluídas na migração.
+Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. Configure `SUPABASE_SERVICE_ROLE_KEY` como variável privada do servidor na Vercel; nunca a coloque no navegador, no GitHub ou em variáveis `NEXT_PUBLIC_*`. O isolamento dos registros depende das políticas RLS incluídas na migração.
 
 ## Cuidados com dados e imagens
 
@@ -101,4 +111,3 @@ Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. Não coloque a ch
 ## Dados do protótipo atual
 
 O arquivo `dashboard-cipa-bonsucesso.html` mantém os registros no navegador. Os 23 nomes deste pedido também estão no script SQL de carga inicial; alterações feitas no protótipo não são sincronizadas automaticamente com o Supabase. Fotos, biografias e demais registros existentes precisam ser cadastrados ou importados antes da publicação definitiva.
-

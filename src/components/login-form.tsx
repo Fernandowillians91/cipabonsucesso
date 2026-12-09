@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseConfig } from "@/lib/supabase/config";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -21,12 +20,16 @@ export default function LoginForm() {
     setError("");
     const form = new FormData(event.currentTarget);
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: String(form.get("email") || ""),
-        password: String(form.get("password") || ""),
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          login: String(form.get("login") || ""),
+          password: String(form.get("password") || ""),
+        }),
       });
-      if (authError) throw authError;
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Não foi possível entrar.");
       router.push("/admin");
       router.refresh();
     } catch (err) {
@@ -39,7 +42,7 @@ export default function LoginForm() {
   return (
     <form className="form-card" onSubmit={submit}>
       <div className="form-grid">
-        <div className="field full"><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
+        <div className="field full"><label htmlFor="login">Login ou e-mail</label><input id="login" name="login" type="text" autoComplete="username" placeholder="fernando.barbosa ou seu e-mail" required /></div>
         <div className="field full"><label htmlFor="password">Senha</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
       </div>
       <div className="form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Entrando…" : "Entrar"}</button></div>
