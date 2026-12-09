@@ -4,8 +4,9 @@ Projeto-fonte para transformar o painel da CIPA em um site responsivo, com uma �
 
 ## O que já está preparado
 
-- **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros e formulário de reportes e sugestões. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
-- **Administração:** login, troca de base, perfis de consulta e administrador e telas para cadastrar, editar e excluir reuniões, planos, membros e destaques. A situação dos reportes pode ser atualizada e os indicadores podem ser editados.
+- **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes e uma aba vazia de créditos. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
+- **Acesso:** visitantes consultam o conteúdo sem login. A área dos membros exige conta cadastrada. O perfil `viewer` consulta, `editor` altera os conteúdos da CIPA e `admin` também gerencia os acessos e a base.
+- **Administração:** membros editores podem cadastrar, editar e excluir reuniões, planos, membros, destaques, indicadores e reportes. A troca de função e o gerenciamento de acesso continuam reservados aos administradores.
 - **Membros de Bonsucesso:** os 23 nomes informados são carregados no protótipo e têm um script SQL próprio para a versão conectada ao banco. As listas são separadas por representação e titularidade; os cadastros podem ser editados.
 - **Reuniões de 2026:** as três reuniões ordinárias de 15/09, 02/10 e 10/11 estão na demonstração e têm um script SQL de carga inicial. Os assuntos aparecem no histórico; participantes ficam como não informados.
 - **Planos de ação:** as sete ações informadas aparecem como concluídas. O campo de período aceita rótulos como `Outubro/2026` e `2026` sem converter esses períodos em datas fictícias.
@@ -37,7 +38,7 @@ Os módulos administrativos compartilham componentes e seguem configurações po
 1. Instale Node.js LTS.
 2. Crie um projeto no Supabase.
 3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase.
-4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql` e `supabase/migrations/004_action_follow_up_status.sql`, nessa ordem.
+4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql` e `supabase/migrations/20261209205221_branch_editor_role.sql`, nessa ordem.
 5. Cadastre a base e o primeiro administrador conforme a seção abaixo.
 6. No terminal desta pasta, rode `npm install` e depois `npm run dev`.
 7. Abra `http://localhost:3000`.
@@ -68,6 +69,18 @@ on conflict (user_id, branch_id) do update set role = excluded.role;
 
 O slug `bonsucesso` deve corresponder a `NEXT_PUBLIC_CIPA_BRANCH_SLUG` no `.env.local` e nas variáveis da Vercel. Para outras bases, crie outra linha em `branches` e associe os usuários em `branch_memberships`. A primeira associação de administrador é feita pelo SQL Editor, porque não existe administrador inicial autorizado a conceder esse acesso.
 
+Para cadastrar um membro editor, crie a conta em **Supabase → Authentication → Users** e associe o UUID com `role = 'editor'`:
+
+```sql
+insert into public.branch_memberships (user_id, branch_id, role)
+select 'UUID_DO_USUARIO'::uuid, id, 'editor'
+from public.branches
+where slug = 'bonsucesso'
+on conflict (user_id, branch_id) do update set role = excluded.role;
+```
+
+Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso de edição.
+
 ## Publicar na Vercel
 
 1. Envie esta pasta para um repositório GitHub.
@@ -81,7 +94,7 @@ Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. Não coloque a ch
 
 - O bucket `cipa-public-media` deve guardar apenas imagens destinadas a exibição pública. O limite configurado é 5 MB por imagem.
 - A pasta de cada arquivo começa pelo UUID da base, como `UUID_DA_BASE/nome-do-arquivo.jpg`, para que as políticas do Storage validem a autorização.
-- Reportes são privados para visitantes; somente administradores da base podem consultá-los.
+- Reportes são privados para visitantes e perfis de consulta; administradores e membros editores podem consultá-los.
 - A API pública aceita reportes sem login. Antes de divulgar amplamente o site, vale adicionar limite de envio e proteção contra spam.
 - A migração cria o esquema inicial. Mudanças futuras devem entrar em novos arquivos numerados em `supabase/migrations`, para preservar histórico e implantação.
 

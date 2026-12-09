@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AccessModeTabs from "@/components/access-mode-tabs";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -147,7 +148,8 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const canEdit = branch?.role === "admin";
+  const canEdit = branch?.role === "admin" || branch?.role === "editor";
+  const visitorHref = branch?.slug ? `/bases/${encodeURIComponent(branch.slug)}` : "/";
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
 
   useEffect(() => {
@@ -346,9 +348,9 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
         <div className="admin-title"><img src="/brand/cipa-bonsucesso-logo.png" alt="" /><div><h1>Gestão da CIPA</h1><p>{email}</p></div></div>
         <div className="admin-top-actions">
           {branches.length > 1 ? <select className="admin-branch-select" aria-label="Selecionar base" value={branch?.id || ""} onChange={(event) => { setSelectedBranchId(event.target.value); setRows([]); closeForm(); }}>
-            {branches.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.role === "admin" ? "Admin" : "Consulta"}</option>)}
-          </select> : branch ? <span className="admin-branch-select">{branch.name} · {branch.role === "admin" ? "Admin" : "Consulta"}</span> : null}
-          <Link className="button" href="/">Ver site</Link>
+            {branches.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.role === "admin" ? "Admin" : item.role === "editor" ? "Editor" : "Consulta"}</option>)}
+          </select> : branch ? <span className="admin-branch-select">{branch.name} · {branch.role === "admin" ? "Admin" : branch.role === "editor" ? "Editor" : "Consulta"}</span> : null}
+          <AccessModeTabs activeMode="members" visitorHref={visitorHref} />
           <button className="button" type="button" onClick={signOut}>Sair</button>
         </div>
       </header>
@@ -364,15 +366,15 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
         <section className="admin-main">
           {activeTab === "overview" ? <div className="panel">
             <div className="admin-main-heading"><div><div className="eyebrow">Painel administrativo · {branch?.name}</div><h2>Visão geral</h2><p>Gerencie as informações desta base em módulos independentes.</p></div></div>
-            {!canEdit ? <p className="admin-hint">Seu perfil pode consultar os dados. Para cadastrar ou editar, solicite o perfil de administrador desta base.</p> : null}
+            {!canEdit ? <p className="admin-hint">Seu perfil pode consultar os dados. Para cadastrar ou editar, solicite ao administrador o acesso de membro editor.</p> : null}
             {error ? <p className="form-message error" role="alert">{error}</p> : null}
             {loading ? <div className="admin-loading">Carregando dados…</div> : <div className="admin-overview-grid">{modules.map((item) => <button type="button" className="admin-stat" key={item.id} onClick={() => startModule(item.id)}><span>{item.title}</span><strong>{counts[item.id] ?? 0}</strong></button>)}</div>}
-            <div className="admin-toolbar"><p>Os dados publicados aparecem na área aberta do site.</p><Link className="button" href="/">Abrir página pública</Link></div>
+            <div className="admin-toolbar"><p>Os dados publicados aparecem na área aberta do site.</p><Link className="button" href={visitorHref}>Abrir página pública</Link></div>
           </div> : activeModule ? <div className="panel">
             <div className="admin-main-heading"><div><div className="eyebrow">{branch?.name} · módulo</div><h2>{activeModule.title}</h2><p>{activeModule.description}</p></div>
               {canEdit && activeModule.id !== "reports" && (activeModule.id !== "safety_metrics" || rows.length === 0) ? <button className="button button-primary" type="button" onClick={startCreate}>＋ Adicionar</button> : null}
             </div>
-            {!canEdit ? <p className="admin-hint">Este perfil tem acesso de consulta. Solicite o perfil de administrador para alterar os dados.</p> : null}
+            {!canEdit ? <p className="admin-hint">Este perfil tem acesso de consulta. Solicite ao administrador o acesso de membro editor para alterar os dados.</p> : null}
             {notice ? <p className="form-message success" role="status">{notice}</p> : null}
             {error ? <p className="form-message error" role="alert">{error}</p> : null}
 
@@ -406,3 +408,4 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
     </main>
   );
 }
+

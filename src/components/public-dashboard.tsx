@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicDashboardData, PublicMember } from "@/lib/data/types";
+import AccessModeTabs from "@/components/access-mode-tabs";
 
 const memberGroups = [
   { representation: "Representantes dos empregados", membershipType: "Titular", title: "Representantes dos empregados · titulares" },
@@ -12,7 +13,7 @@ const memberGroups = [
   { representation: "Apoio técnico", membershipType: "Apoio técnico", title: "Apoio técnico" },
 ];
 
-export type DashboardSection = "destaques" | "visao-geral" | "reunioes" | "planos-de-acao" | "membros";
+export type DashboardSection = "destaques" | "visao-geral" | "reunioes" | "planos-de-acao" | "membros" | "creditos";
 
 const sectionCopy: Record<DashboardSection, { label: string; title: string; description: string; icon: string }> = {
   destaques: { label: "Destaques", title: "Segurança em foco", description: "Campanhas, ações da base e informações importantes da CIPA.", icon: "✦" },
@@ -20,6 +21,7 @@ const sectionCopy: Record<DashboardSection, { label: string; title: string; desc
   reunioes: { label: "Reuniões", title: "Reuniões da CIPA", description: "Atas e pautas publicadas pela comissão.", icon: "◷" },
   "planos-de-acao": { label: "Planos de ação", title: "Planos de ação", description: "Ações preventivas e melhorias em acompanhamento.", icon: "✓" },
   membros: { label: "Membros", title: "Membros da CIPA", description: "Conheça os representantes da base.", icon: "♙" },
+  creditos: { label: "Créditos", title: "Créditos", description: "", icon: "©" },
 };
 
 function normalizeSearch(value: string) {
@@ -89,7 +91,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
           </nav>
           <div className="header-actions">
             <Link className="header-action report-action" href={reportHref}><span aria-hidden="true">＋</span> Reporte</Link>
-            <Link className="header-action admin-action" href="/admin/login">Admin</Link>
+            <AccessModeTabs activeMode="visitor" visitorHref={branchHomeHref} />
             <span className="header-avatar" aria-label="Base Bonsucesso">CB</span>
           </div>
         </div>
@@ -108,7 +110,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
           </nav>
           <div className="sidebar-divider" />
           <Link className="sidebar-secondary-link" href={reportHref}><span className="sidebar-nav-icon" aria-hidden="true">✎</span> Reportes e sugestões</Link>
-          <Link className="sidebar-secondary-link" href="/admin/login"><span className="sidebar-nav-icon" aria-hidden="true">⚙</span> Administração</Link>
+          <Link className="sidebar-secondary-link" href="/admin"><span className="sidebar-nav-icon" aria-hidden="true">♙</span> Área dos membros</Link>
           <div className="sidebar-note"><span className="sidebar-note-mark">✓</span><div><strong>Prevenção em conjunto</strong><p>Compartilhe riscos e ajude a melhorar a segurança da base.</p></div></div>
         </aside>
 
@@ -117,27 +119,27 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
             <div className="page-heading-copy">
               <div className="eyebrow">CIPA · BASE {data.branchName.toUpperCase()}</div>
               <h1>{page.title}</h1>
-              <p>{page.description}</p>
+              {page.description ? <p>{page.description}</p> : null}
             </div>
-            <div className="heading-actions">
+            {activeSection !== "creditos" ? <div className="heading-actions">
               {activeSection !== "reunioes" ? <Link className="button" href={sectionHref("reunioes")}>Ver reuniões</Link> : null}
               <Link className="button button-primary" href={reportHref}>Enviar reporte</Link>
-            </div>
+            </div> : null}
           </div>
 
-          {data.connectionMode === "demo" ? <p className="status-note">Modo de demonstração: conecte o Supabase para carregar os dados compartilhados da base.</p> : null}
+          {activeSection !== "creditos" && data.connectionMode === "demo" ? <p className="status-note">Modo de demonstração: conecte o Supabase para carregar os dados compartilhados da base.</p> : null}
 
-          <section className="dashboard-composer" aria-label="Envie uma observação à CIPA">
+          {activeSection !== "creditos" ? <section className="dashboard-composer" aria-label="Envie uma observação à CIPA">
             <img src="/brand/cipa-bonsucesso-logo.png" alt="" />
             <Link href={reportHref}>Compartilhe uma observação ou sugestão para melhorar a segurança da base…</Link>
             <Link className="composer-report-link" href={reportHref} aria-label="Abrir formulário de reporte">＋</Link>
-          </section>
+          </section> : null}
 
           {activeSection === "destaques" ? <>
             <section className="stories-panel" aria-label="Destaques recentes">
-              <div className="stories-heading"><h2>Destaques</h2><Link href="/admin/login">Gerenciar</Link></div>
+              <div className="stories-heading"><h2>Destaques</h2><Link href="/admin">Gerenciar</Link></div>
               <div className="stories-row">
-                <Link className="story-card story-create" href="/admin/login"><span className="story-create-plus">＋</span><strong>Adicionar destaque</strong></Link>
+                <Link className="story-card story-create" href="/admin"><span className="story-create-plus">＋</span><strong>Adicionar destaque</strong></Link>
                 {slides.map((slide, index) => <article className="story-card" key={slide.id} aria-label={slide.title}>
                   {slide.imageUrl ? <img src={slide.imageUrl} alt="" /> : <div className="story-banner-art" aria-hidden="true"><span>✦</span></div>}
                   <span className="story-shade" />
@@ -231,3 +233,4 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
     </>
   );
 }
+
