@@ -24,7 +24,7 @@ export default function LoginForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          login: String(form.get("login") || ""),
+          username: String(form.get("username") || ""),
           password: String(form.get("password") || ""),
         }),
       });
@@ -42,7 +42,7 @@ export default function LoginForm() {
   return (
     <form className="form-card" onSubmit={submit}>
       <div className="form-grid">
-        <div className="field full"><label htmlFor="login">Login ou e-mail</label><input id="login" name="login" type="text" autoComplete="username" placeholder="fernando.barbosa ou seu e-mail" required /></div>
+        <div className="field full"><label htmlFor="username">Login</label><input id="username" name="username" type="text" autoComplete="username" placeholder="Digite seu login" autoCapitalize="none" spellCheck={false} required /></div>
         <div className="field full"><label htmlFor="password">Senha</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
       </div>
       <div className="form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Entrando…" : "Entrar"}</button></div>

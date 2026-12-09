@@ -7,16 +7,14 @@ export const dynamic = "force-dynamic";
 
 const invalidCredentials = "Login ou senha inválidos.";
 
-async function resolveEmail(login: string, config: NonNullable<ReturnType<typeof getSupabaseConfig>>) {
-  if (login.includes("@")) return { email: login, error: null, status: 200 };
-
-  if (!/^[a-z0-9]+(?:\.[a-z0-9]+)+$/i.test(login)) {
+async function resolveAccountEmail(username: string, config: NonNullable<ReturnType<typeof getSupabaseConfig>>) {
+  if (!/^[a-z0-9]+(?:\.[a-z0-9]+)+$/i.test(username)) {
     return { email: null, error: invalidCredentials, status: 401 };
   }
 
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceRoleKey) {
-    return { email: null, error: "O login por nome ainda não foi ativado. Use seu e-mail por enquanto.", status: 503 };
+    return { email: null, error: "O login de usuário não está configurado no servidor.", status: 503 };
   }
 
   const admin = createClient(config.url, serviceRoleKey, {
@@ -25,7 +23,7 @@ async function resolveEmail(login: string, config: NonNullable<ReturnType<typeof
   const { data: alias, error: aliasError } = await admin
     .from("login_aliases")
     .select("user_id")
-    .eq("username", login.toLowerCase())
+    .eq("username", username.toLowerCase())
     .maybeSingle();
 
   if (aliasError || !alias) return { email: null, error: invalidCredentials, status: 401 };
@@ -44,14 +42,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Informe o login e a senha." }, { status: 400 });
   }
 
-  const login = typeof body.login === "string" ? body.login.trim() : "";
+  const username = typeof body.username === "string" ? body.username.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!login || !password || login.length > 254 || password.length > 256) {
+  if (!username || !password || username.length > 80 || password.length > 256) {
     return NextResponse.json({ error: "Informe o login e a senha." }, { status: 400 });
   }
 
   try {
-    const resolved = await resolveEmail(login, config);
+    const resolved = await resolveAccountEmail(username, config);
     if (!resolved.email) return NextResponse.json({ error: resolved.error }, { status: resolved.status });
 
     const supabase = await createSupabaseServerClient();

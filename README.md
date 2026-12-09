@@ -79,7 +79,7 @@ where slug = 'bonsucesso'
 on conflict (user_id, branch_id) do update set role = excluded.role;
 ```
 
-Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso de edição. Os logins podem usar o alias `primeiro.último` ou o e-mail da conta. Para cada alias, associe um registro em `public.login_aliases`; o acesso a essa tabela é exclusivo do servidor.
+Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso ao painel. O formulário aceita somente o login `primeiro.último`; o e-mail permanece como identificador interno do Supabase Auth e não é aceito para entrar no site. Para cada login, associe um registro em `public.login_aliases`; o acesso a essa tabela é exclusivo do servidor.
 
 Para criar um alias, use o UUID da conta já cadastrada no Auth:
 
