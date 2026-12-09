@@ -62,7 +62,7 @@ export async function getPublicDashboardData(requestedBranchSlug?: string): Prom
       .eq("branch_id", branch.id)
       .eq("is_public", true)
       .order("created_at", { ascending: false })
-      .limit(12),
+      .limit(100),
     supabase
       .from("members")
       .select("id, name, membership_type, representation, job_title, area, biography, photo_path")
