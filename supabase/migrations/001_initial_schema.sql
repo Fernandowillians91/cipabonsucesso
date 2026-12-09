@@ -14,7 +14,11 @@ create table if not exists public.branch_memberships (
   primary key (user_id, branch_id)
 );
 
-create or replace function public.is_branch_admin(target_branch_id uuid)
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_branch_admin(target_branch_id uuid)
 returns boolean
 language sql
 stable
@@ -30,7 +34,7 @@ as $$
   );
 $$;
 
-create or replace function public.is_branch_member(target_branch_id uuid)
+create or replace function private.is_branch_member(target_branch_id uuid)
 returns boolean
 language sql
 stable
@@ -45,10 +49,10 @@ as $$
   );
 $$;
 
-revoke all on function public.is_branch_admin(uuid) from public;
-revoke all on function public.is_branch_member(uuid) from public;
-grant execute on function public.is_branch_admin(uuid) to authenticated;
-grant execute on function public.is_branch_member(uuid) to authenticated;
+revoke all on function private.is_branch_admin(uuid) from public, anon;
+revoke all on function private.is_branch_member(uuid) from public, anon;
+grant execute on function private.is_branch_admin(uuid) to authenticated;
+grant execute on function private.is_branch_member(uuid) to authenticated;
 
 create table if not exists public.meetings (
   id uuid primary key default gen_random_uuid(),
@@ -142,21 +146,21 @@ using (is_active = true);
 
 create policy "Members can read assigned branches"
 on public.branches for select to authenticated
-using (public.is_branch_member(id));
+using (private.is_branch_member(id));
 
 create policy "Branch admins update branch details"
 on public.branches for update to authenticated
-using (public.is_branch_admin(id))
-with check (public.is_branch_admin(id));
+using (private.is_branch_admin(id))
+with check (private.is_branch_admin(id));
 
 create policy "Users read their own branch memberships"
 on public.branch_memberships for select to authenticated
-using (user_id = (select auth.uid()) or public.is_branch_admin(branch_id));
+using (user_id = (select auth.uid()) or private.is_branch_admin(branch_id));
 
 create policy "Branch admins manage memberships"
 on public.branch_memberships for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public reads published meetings"
 on public.meetings for select to anon, authenticated
@@ -167,12 +171,12 @@ using (
 
 create policy "Branch members read meetings"
 on public.meetings for select to authenticated
-using (public.is_branch_member(branch_id));
+using (private.is_branch_member(branch_id));
 
 create policy "Branch admins manage meetings"
 on public.meetings for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public reads published members"
 on public.members for select to anon, authenticated
@@ -183,12 +187,12 @@ using (
 
 create policy "Branch members read members"
 on public.members for select to authenticated
-using (public.is_branch_member(branch_id));
+using (private.is_branch_member(branch_id));
 
 create policy "Branch admins manage members"
 on public.members for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public reads published actions"
 on public.action_plans for select to anon, authenticated
@@ -199,12 +203,12 @@ using (
 
 create policy "Branch members read actions"
 on public.action_plans for select to authenticated
-using (public.is_branch_member(branch_id));
+using (private.is_branch_member(branch_id));
 
 create policy "Branch admins manage action plans"
 on public.action_plans for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public reads published highlights"
 on public.highlights for select to anon, authenticated
@@ -215,12 +219,12 @@ using (
 
 create policy "Branch members read highlights"
 on public.highlights for select to authenticated
-using (public.is_branch_member(branch_id));
+using (private.is_branch_member(branch_id));
 
 create policy "Branch admins manage highlights"
 on public.highlights for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public reads published safety metrics"
 on public.safety_metrics for select to anon, authenticated
@@ -231,12 +235,12 @@ using (
 
 create policy "Branch members read safety metrics"
 on public.safety_metrics for select to authenticated
-using (public.is_branch_member(branch_id));
+using (private.is_branch_member(branch_id));
 
 create policy "Branch admins manage safety metrics"
 on public.safety_metrics for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 create policy "Public can submit reports"
 on public.reports for insert to anon, authenticated
@@ -246,8 +250,8 @@ with check (
 
 create policy "Branch admins read and manage reports"
 on public.reports for all to authenticated
-using (public.is_branch_admin(branch_id))
-with check (public.is_branch_admin(branch_id));
+using (private.is_branch_admin(branch_id))
+with check (private.is_branch_admin(branch_id));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('cipa-public-media', 'CIPA public media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
@@ -264,23 +268,34 @@ create policy "Branch admins upload CIPA media"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'cipa-public-media'
-  and public.is_branch_admin(((storage.foldername(name))[1])::uuid)
+  and private.is_branch_admin(((storage.foldername(name))[1])::uuid)
 );
 
 create policy "Branch admins update CIPA media"
 on storage.objects for update to authenticated
 using (
   bucket_id = 'cipa-public-media'
-  and public.is_branch_admin(((storage.foldername(name))[1])::uuid)
+  and private.is_branch_admin(((storage.foldername(name))[1])::uuid)
 )
 with check (
   bucket_id = 'cipa-public-media'
-  and public.is_branch_admin(((storage.foldername(name))[1])::uuid)
+  and private.is_branch_admin(((storage.foldername(name))[1])::uuid)
 );
 
 create policy "Branch admins delete CIPA media"
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'cipa-public-media'
-  and public.is_branch_admin(((storage.foldername(name))[1])::uuid)
+  and private.is_branch_admin(((storage.foldername(name))[1])::uuid)
 );
+
+-- RLS controla as linhas; estes GRANTs liberam apenas as operações usadas pela API.
+grant usage on schema public to anon, authenticated;
+grant select on public.branches, public.meetings, public.members, public.action_plans,
+  public.highlights, public.safety_metrics to anon;
+grant insert on public.reports to anon;
+grant select, update on public.branches to authenticated;
+grant select, insert, update, delete on public.branch_memberships, public.meetings,
+  public.members, public.action_plans, public.highlights, public.safety_metrics,
+  public.reports to authenticated;
+
