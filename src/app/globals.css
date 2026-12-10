@@ -1017,3 +1017,14 @@ html[data-theme="dark"] .theme-toggle:hover { background: #414443; }
  .admin-form-dialog .form-grid { grid-template-columns: minmax(0, 1fr); }
  .admin-form-dialog .form-actions { flex-wrap: wrap; gap: 8px; }
 }
+
+/* Higher contrast for admin form dialogs in dark mode. */
+html[data-theme="dark"] .admin-form-wrap.admin-form-dialog { --ink: #173a29; --ink-soft: #50685a; --green: #087d4b; --green-deep: #075d39; --green-light: #e1f1e6; --green-pale: #e9f4ed; --surface: #f7fbf8; --page: #f0f6f2; --line: #c9dbcf; color: #173a29; background: #f7fbf8; border-color: #c9dbcf; color-scheme: light; }
+html[data-theme="dark"] .admin-form-dialog-heading h3 { color: #075d39; }
+html[data-theme="dark"] .admin-form-dialog .field label { color: #254a36; }
+html[data-theme="dark"] .admin-form-dialog .field input, html[data-theme="dark"] .admin-form-dialog .field select, html[data-theme="dark"] .admin-form-dialog .field textarea { color: #173a29; background: #fff; border-color: #b6cfc0; }
+html[data-theme="dark"] .admin-form-dialog .field input::placeholder, html[data-theme="dark"] .admin-form-dialog .field textarea::placeholder { color: #65796d; opacity: 1; }
+html[data-theme="dark"] .admin-form-dialog .field select option { color: #173a29; background: #fff; }
+html[data-theme="dark"] .admin-form-dialog .checkbox-field { color: #254a36; background: #e9f4ed; }
+html[data-theme="dark"] .admin-form-dialog-heading { background: #f7fbf8; border-color: #c9dbcf; }
+html[data-theme="dark"] .admin-form-dialog .admin-form-dialog-close { color: #173a29; background: #e9f4ed; border-color: #c9dbcf; }
