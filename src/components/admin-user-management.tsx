@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 
 type PanelUser = {
   userId: string;
@@ -48,6 +49,16 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
     void loadUsers();
     return () => { cancelled = true; };
   }, [branchId, reloadKey]);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFormOpen(false); };
+    const focusFrame = window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".admin-user-form-close")?.focus());
+    window.addEventListener("keydown", closeOnEscape);
+    return () => { document.body.style.overflow = previousOverflow; window.cancelAnimationFrame(focusFrame); window.removeEventListener("keydown", closeOnEscape); };
+  }, [formOpen]);
 
   async function addUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,8 +131,8 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
           <h2>Usuários e acessos</h2>
           <p>Cadastre logins autorizados para consultar ou editar as informações da CIPA.</p>
         </div>
-        <button className="button button-primary" type="button" onClick={() => { setFormOpen((open) => !open); setError(""); setNotice(""); }}>
-          {formOpen ? "Fechar cadastro" : "＋ Adicionar usuário"}
+        <button className="button button-primary" type="button" onClick={() => { setFormOpen(true); setError(""); setNotice(""); }}>
+          ＋ Adicionar usuário
         </button>
       </div>
 
@@ -129,9 +140,12 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
       {notice ? <p className="form-message success" role="status">{notice}</p> : null}
       {error ? <p className="form-message error" role="alert">{error}</p> : null}
 
-      {formOpen ? <div className="admin-form-wrap">
-        <h3>Novo usuário</h3>
-        <form onSubmit={addUser}>
+      {formOpen && typeof document !== "undefined" ? createPortal(
+        <div className="admin-form-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+          <section className="admin-form-wrap admin-form-dialog admin-user-form-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-user-form-title">
+            <div className="admin-form-dialog-heading"><h3 id="admin-user-form-title">Novo usuário</h3><button className="admin-form-dialog-close admin-user-form-close" type="button" onClick={() => setFormOpen(false)} aria-label="Fechar formulário">×</button></div>
+            {error ? <p className="form-message error" role="alert">{error}</p> : null}
+            <form onSubmit={addUser>
           <div className="form-grid">
             <div className="field"><label htmlFor="new-username">Login</label><input id="new-username" name="username" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} pattern="[A-Za-z0-9]+(\.[A-Za-z0-9]+)+" placeholder="nome.sobrenome" maxLength={80} required /></div>
             <div className="field"><label htmlFor="new-role">Perfil de acesso</label><select id="new-role" name="role" defaultValue="editor"><option value="editor">Membro editor</option><option value="viewer">Somente consulta</option></select></div>
@@ -139,8 +153,11 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
             <div className="field full"><label htmlFor="new-user-password">Senha inicial</label><input id="new-user-password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={256} required /><small>Use no mínimo 10 caracteres e compartilhe a senha com a pessoa por um canal seguro.</small></div>
           </div>
           <div className="form-actions"><button className="button" type="button" onClick={() => setFormOpen(false)}>Cancelar</button><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Criando…" : "Criar acesso"}</button></div>
-        </form>
-      </div> : null}
+            </form>
+          </section>
+        </div>,
+        document.body,
+      ) : null}
 
       <div className="admin-list" aria-live="polite">
         {loading ? <div className="admin-loading">Carregando usuários…</div> : users.length ? users.map((user) => (
