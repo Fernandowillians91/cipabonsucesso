@@ -3,9 +3,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 type PanelUser = {
+  userId: string;
   username: string;
+  description: string;
   role: "admin" | "editor" | "viewer";
   createdAt: string;
+  isCurrentUser: boolean;
 };
 
 function roleLabel(role: PanelUser["role"]) {
@@ -18,6 +21,7 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
   const [users, setUsers] = useState<PanelUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [removingUserId, setRemovingUserId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -79,6 +83,35 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
     }
   }
 
+  async function removeUser(user: PanelUser) {
+    const confirmation = user.role === "admin"
+      ? ""
+      : `Remover o acesso de ${user.username || "este usuário"} à base atual?\n\nA conta será mantida. Se esta for a única base vinculada, o login também será desativado. A conta mestre não pode ser removida.`;
+    if (!confirmation || !window.confirm(confirmation)) return;
+
+    setRemovingUserId(user.userId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branchId, userId: user.userId }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Não foi possível remover o acesso.");
+      setNotice(typeof result.warning === "string" ? result.warning : result.loginDisabled
+        ? `Acesso de ${user.username} removido. O login foi desativado porque não havia outra base vinculada.`
+        : `Acesso de ${user.username} removido desta base. O acesso às demais bases continua ativo.`);
+      setReloadKey((key) => key + 1);
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : "Não foi possível remover o acesso.");
+      setReloadKey((key) => key + 1);
+    } finally {
+      setRemovingUserId("");
+    }
+  }
+
   return (
     <div className="panel">
       <div className="admin-main-heading">
@@ -111,8 +144,16 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
 
       <div className="admin-list" aria-live="polite">
         {loading ? <div className="admin-loading">Carregando usuários…</div> : users.length ? users.map((user) => (
-          <article className="admin-record" key={`${user.username}:${user.role}`}>
-            <div className="admin-record-copy"><strong>{user.username || "Login não cadastrado"}</strong><p>{roleLabel(user.role)}</p></div>
+          <article className="admin-record" key={user.userId}>
+            <div className="admin-record-copy">
+              <strong>{user.username || "Login não cadastrado"}</strong>
+              <p>{roleLabel(user.role)}{user.description ? ` · ${user.description}` : ""}</p>
+            </div>
+            {user.role !== "admin" ? <div className="admin-record-actions">
+              <button className="button button-danger" type="button" onClick={() => void removeUser(user)} disabled={Boolean(removingUserId)}>
+                {removingUserId === user.userId ? "Removendo…" : "Remover acesso"}
+              </button>
+            </div> : null}
           </article>
         )) : !error ? <div className="empty-state">Ainda não há usuários vinculados a esta base.</div> : null}
       </div>

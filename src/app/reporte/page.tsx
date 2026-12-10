@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ReportForm from "@/components/report-form";
+import ThemeToggle from "@/components/theme-toggle";
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ base?: string }> }) {
   const { base } = await searchParams;
@@ -7,7 +8,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const panelHref = process.env.NEXT_PUBLIC_SUPABASE_URL ? `/bases/${encodeURIComponent(branchSlug)}` : "/";
   return (
     <main className="narrow-page">
-      <Link className="back-link" href={panelHref}>← Voltar ao painel</Link>
+      <div className="narrow-toolbar"><Link className="back-link" href={panelHref}>← Voltar ao painel</Link><ThemeToggle /></div>
       <div className="page-heading">
         <div className="eyebrow">Canal da CIPA</div>
         <h1>Reporte e sugestões</h1>
@@ -17,3 +18,4 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     </main>
   );
 }
+

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import AccessModeTabs from "@/components/access-mode-tabs";
 import AdminUserManagement from "@/components/admin-user-management";
+import ThemeToggle from "@/components/theme-toggle";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -353,6 +354,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
             {branches.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.role === "admin" ? "Admin" : item.role === "editor" ? "Editor" : "Consulta"}</option>)}
           </select> : branch ? <span className="admin-branch-select">{branch.name} · {branch.role === "admin" ? "Admin" : branch.role === "editor" ? "Editor" : "Consulta"}</span> : null}
           <AccessModeTabs activeMode="members" visitorHref={visitorHref} />
+          <ThemeToggle />
           <button className="button" type="button" onClick={signOut}>Sair</button>
         </div>
       </header>

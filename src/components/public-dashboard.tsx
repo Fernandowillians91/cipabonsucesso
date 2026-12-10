@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicDashboardData, PublicMember } from "@/lib/data/types";
 import AccessModeTabs from "@/components/access-mode-tabs";
+import ThemeToggle from "@/components/theme-toggle";
 
 const memberGroups = [
   { representation: "Representantes dos empregados", membershipType: "Titular", title: "Representantes dos empregados · titulares" },
@@ -92,6 +93,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
           <div className="header-actions">
             <Link className="header-action report-action" href={reportHref}><span aria-hidden="true">＋</span> Reporte</Link>
             <AccessModeTabs activeMode="visitor" visitorHref={branchHomeHref} />
+            <ThemeToggle />
             <span className="header-avatar" aria-label="Base Bonsucesso">CB</span>
           </div>
         </div>
@@ -133,6 +135,17 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
             <img src="/brand/cipa-bonsucesso-logo.png" alt="" />
             <Link href={reportHref}>Compartilhe uma observação ou sugestão para melhorar a segurança da base…</Link>
             <Link className="composer-report-link" href={reportHref} aria-label="Abrir formulário de reporte">＋</Link>
+          </section> : null}
+
+          {activeSection === "creditos" ? <section className="panel credits-panel" aria-labelledby="credits-title">
+            <div className="credits-mark" aria-hidden="true">©</div>
+            <div className="eyebrow">Transparência e autoria</div>
+            <h2 id="credits-title">CIPA Bonsucesso 2026–2027</h2>
+            <p className="credits-type">Site de transparência</p>
+            <div className="credits-details">
+              <div><span>Desenvolvido por</span><strong>Cauany Rocha e Fernando Willians</strong></div>
+              <div><span>Editado e atualizado por</span><strong>Cauany Rocha</strong></div>
+            </div>
           </section> : null}
 
           {activeSection === "destaques" ? <>

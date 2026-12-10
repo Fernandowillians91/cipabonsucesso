@@ -12,7 +12,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "(()=>{try{const t=localStorage.getItem('cipa-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}})()" }} />
+      </head>
       <body>{children}</body>
     </html>
   );

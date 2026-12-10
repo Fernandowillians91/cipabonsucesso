@@ -64,20 +64,88 @@ export async function GET(request: Request) {
 
     const { data: aliases, error: aliasError } = await authorized.admin
       .from("login_aliases")
-      .select("user_id, username")
+      .select("user_id, username, description")
       .in("user_id", userIds);
     if (aliasError) return NextResponse.json({ error: "Não foi possível carregar os logins desta base." }, { status: 500 });
 
-    const usernameByUserId = new Map((aliases || []).map((alias) => [alias.user_id, alias.username]));
+    const aliasByUserId = new Map((aliases || []).map((alias) => [alias.user_id, alias]));
     const users = (memberships || []).map((membership) => ({
-      username: usernameByUserId.get(membership.user_id) || "",
+      userId: membership.user_id,
+      username: aliasByUserId.get(membership.user_id)?.username || "",
+      description: aliasByUserId.get(membership.user_id)?.description || "",
       role: membership.role,
       createdAt: membership.created_at,
+      isCurrentUser: membership.user_id === authorized.userId,
     })).sort((left, right) => left.username.localeCompare(right.username, "pt-BR"));
 
     return NextResponse.json({ users });
   } catch {
     return NextResponse.json({ error: "Não foi possível carregar os usuários agora." }, { status: 503 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Selecione um usuário para remover." }, { status: 400 });
+  }
+
+  const branchId = typeof body.branchId === "string" ? body.branchId : "";
+  const userId = typeof body.userId === "string" ? body.userId : "";
+  if (!branchIdPattern.test(branchId) || !branchIdPattern.test(userId)) {
+    return NextResponse.json({ error: "Selecione uma base e um usuário válidos." }, { status: 400 });
+  }
+
+  try {
+    const authorized = await authorizeBranchAdmin(branchId);
+    if ("response" in authorized) return authorized.response;
+    if (userId === authorized.userId) {
+      return NextResponse.json({ error: "Não é possível remover o próprio acesso de administrador." }, { status: 400 });
+    }
+
+    const { data: targetMembership, error: targetMembershipError } = await authorized.admin
+      .from("branch_memberships")
+      .select("role")
+      .eq("branch_id", branchId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (targetMembershipError) return NextResponse.json({ error: "Não foi possível validar o acesso selecionado." }, { status: 500 });
+    if (!targetMembership) return NextResponse.json({ error: "Este usuário não está vinculado à base atual." }, { status: 404 });
+    if (targetMembership.role === "admin") {
+      return NextResponse.json({ error: "A conta mestre não pode ser removida por esta tela." }, { status: 403 });
+    }
+
+    const { error: deleteMembershipError } = await authorized.admin
+      .from("branch_memberships")
+      .delete()
+      .eq("branch_id", branchId)
+      .eq("user_id", userId);
+    if (deleteMembershipError) return NextResponse.json({ error: "Não foi possível remover o acesso desta base." }, { status: 500 });
+
+    const { data: remainingMemberships, error: remainingMembershipsError } = await authorized.admin
+      .from("branch_memberships")
+      .select("branch_id")
+      .eq("user_id", userId)
+      .limit(1);
+    if (remainingMembershipsError) {
+      return NextResponse.json({ success: true, loginDisabled: false, warning: "Acesso à base removido. O login foi mantido por segurança, pois não foi possível verificar outros vínculos." });
+    }
+
+    const hasOtherBases = Boolean(remainingMemberships?.length);
+    const loginDisabled = !hasOtherBases;
+    if (loginDisabled) {
+      const { error: deleteAliasError } = await authorized.admin
+        .from("login_aliases")
+        .delete()
+        .eq("user_id", userId);
+      if (deleteAliasError) {
+        return NextResponse.json({ success: true, loginDisabled: false, warning: "Acesso à base removido. O login não foi desativado agora; revise-o na administração." });
+      }
+    }
+
+    return NextResponse.json({ success: true, loginDisabled, hasOtherBases });
+  } catch {
+    return NextResponse.json({ error: "Não foi possível remover o acesso agora." }, { status: 503 });
   }
 }
 

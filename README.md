@@ -4,9 +4,9 @@ Projeto-fonte para transformar o painel da CIPA em um site responsivo, com uma �
 
 ## O que já está preparado
 
-- **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes e uma aba vazia de créditos. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
+- **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes e créditos de autoria. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
 - **Acesso:** visitantes consultam o conteúdo sem login. A área dos membros exige conta cadastrada. O perfil `viewer` consulta, `editor` altera os conteúdos da CIPA e `admin` também gerencia os acessos e a base.
-- **Usuários:** administradores podem criar logins para a base pela aba “Usuários e acessos”. Cada conta recebe um login no formato `nome.sobrenome` e um perfil de consulta ou edição. O e-mail serve apenas ao cadastro interno do Supabase Auth.
+- **Usuários:** administradores podem criar logins pela aba “Usuários e acessos” e revogar o acesso de membros por base. A conta mestre é protegida; o login só é desativado quando não resta vínculo com outra base.
 - **Administração:** membros editores podem cadastrar, editar e excluir reuniões, planos, membros, destaques, indicadores e reportes. A troca de função e o gerenciamento de acesso continuam reservados aos administradores.
 - **Membros de Bonsucesso:** os 23 nomes informados são carregados no protótipo e têm um script SQL próprio para a versão conectada ao banco. As listas são separadas por representação e titularidade; os cadastros podem ser editados.
 - **Reuniões de 2026:** as três reuniões ordinárias de 15/09, 02/10 e 10/11 estão na demonstração e têm um script SQL de carga inicial. Os assuntos aparecem no histórico; participantes ficam como não informados.
@@ -14,7 +14,7 @@ Projeto-fonte para transformar o painel da CIPA em um site responsivo, com uma �
 - **Demandas em acompanhamento:** oito melhorias foram adicionadas com status próprio e sem prazo inventado.
 - **Banco de dados:** PostgreSQL do Supabase com tabelas e políticas RLS por base. Os registros podem ser marcados como públicos ou internos. A área administrativa permite alternar entre as bases associadas ao usuário.
 - **Fotos:** upload de fotos dos membros e imagens dos destaques para o Storage.
-- **Interface:** navegação própria para celular, desktop e telas intermediárias, com identidade verde e área segura para ampliar os módulos.
+- **Interface:** navegação própria para celular, desktop e telas intermediárias, com identidade verde e opção de modo claro/escuro salva no aparelho.
 
 ## Tecnologias
 
@@ -39,7 +39,7 @@ Os módulos administrativos compartilham componentes e seguem configurações po
 1. Instale Node.js LTS.
 2. Crie um projeto no Supabase.
 3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase. Para login por usuário e cadastro de contas, configure `SUPABASE_SECRET_KEY` somente no servidor.
-4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql`, `supabase/migrations/20261209205221_branch_editor_role.sql` e `supabase/migrations/20261209233541_username_login_aliases.sql`, nessa ordem.
+4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql`, `supabase/migrations/20261209205221_branch_editor_role.sql`, `supabase/migrations/20261209233541_username_login_aliases.sql` e `supabase/migrations/20261210003205_add_login_alias_description.sql`, nessa ordem.
 5. Cadastre a base e o primeiro administrador conforme a seção abaixo.
 6. No terminal desta pasta, rode `npm install` e depois `npm run dev`.
 7. Abra `http://localhost:3000`.
@@ -80,7 +80,7 @@ where slug = 'bonsucesso'
 on conflict (user_id, branch_id) do update set role = excluded.role;
 ```
 
-Não há cadastro público de contas. Um administrador da base pode criar contas pela aba **Usuários e acessos**, concedendo perfil de edição ou somente consulta. O login é `primeiro.último`; o e-mail é exigido apenas para o cadastro interno do Supabase Auth e não é aceito para entrar no site. A conta mestre (`admin`) administra os acessos da base; o acesso a `public.login_aliases` é exclusivo do servidor.
+Não há cadastro público de contas. Um administrador da base pode criar contas pela aba **Usuários e acessos**, concedendo perfil de edição ou somente consulta, e remover o vínculo de uma pessoa com a base atual. A conta mestre não pode ser removida por essa tela. Se a pessoa não tiver outro vínculo, o alias de login é apagado; o registro global no Supabase Auth é preservado. O login é `primeiro.último`; o e-mail é exigido apenas para o cadastro interno do Supabase Auth e não é aceito para entrar no site. O acesso a `public.login_aliases` é exclusivo do servidor.
 
 Para criar um alias, use o UUID da conta já cadastrada no Auth:
 
@@ -112,3 +112,4 @@ Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. A chave **Secret*
 ## Dados do protótipo atual
 
 O arquivo `dashboard-cipa-bonsucesso.html` mantém os registros no navegador. Os 23 nomes deste pedido também estão no script SQL de carga inicial; alterações feitas no protótipo não são sincronizadas automaticamente com o Supabase. Fotos, biografias e demais registros existentes precisam ser cadastrados ou importados antes da publicação definitiva.
+
