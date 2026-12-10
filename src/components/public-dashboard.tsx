@@ -171,7 +171,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
               <div className="panel-heading"><div><h2>Em destaque</h2><p>Ações da base e referências visuais de prevenção</p></div></div>
               <div className="feature-shell">
                 {current ? <div className={"feature-slide " + (current.imageUrl ? "photo" : "banner")}>
-                  {current.imageUrl ? <img className="feature-photo" src={current.imageUrl} alt="" /> : null}
+                  {current.imageUrl ? <a className="feature-photo-link" href={current.imageUrl} target="_blank" rel="noreferrer" aria-label={`Abrir foto em tamanho maior: ${current.title}`}><img className="feature-photo" src={current.imageUrl} alt="" /><span className="feature-photo-hint">Ampliar foto ↗</span></a> : null}
                   {current.imageUrl ? <div className="feature-shade" /> : null}
                   <div className="feature-copy">
                     <span>{current.illustrative ? "Inspiração de segurança" : current.kind === "photo" ? "Ação da CIPA" : "Mensagem da CIPA"}</span>
