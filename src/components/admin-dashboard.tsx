@@ -143,7 +143,6 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
   const branch = branches.find((item) => item.id === selectedBranchId) || branches[0];
   const [activeTab, setActiveTab] = useState("overview");
   const activeModule = modules.find((item) => item.id === activeTab);
-  const formIsOpen = Boolean(activeModule && ((editing === null && Object.keys(formValues).length > 0) || editing !== null));
   const [rows, setRows] = useState<RecordRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
@@ -151,6 +150,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<RecordRow | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
+  const formIsOpen = Boolean(activeModule && ((editing === null && Object.keys(formValues).length > 0) || editing !== null));
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
