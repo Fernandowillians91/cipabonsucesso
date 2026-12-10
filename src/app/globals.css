@@ -987,3 +987,17 @@ html[data-theme="dark"] .theme-toggle:hover { background: #414443; }
   .report-floating-button { right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
   .report-floating-button svg { width: 24px; height: 24px; }
 }
+
+/* Mobile header fit: prevent horizontal overflow. */
+@media (max-width: 650px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  .header-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .header-actions { min-width: 0; width: 100%; justify-content: flex-start; gap: 5px; }
+  .header-actions .report-action { width: 36px; min-width: 36px; flex: 0 0 36px; min-height: 34px; padding: 6px; font-size: 0; }
+  .header-actions .report-action > span { font-size: 18px; }
+  .header-actions .qr-trigger { width: 36px; min-width: 36px; flex: 0 0 36px; padding-inline: 5px; }
+  .header-actions .qr-trigger-label, .header-actions .theme-toggle-label { display: none; }
+  .header-actions .access-mode-tabs { min-width: 0; flex: 1 1 0; justify-content: center; }
+  .header-actions .access-mode-tabs a { min-width: 0; flex: 1 1 0; padding-inline: 4px; font-size: 11px; white-space: nowrap; }
+  .header-actions .theme-toggle { width: 36px; min-width: 36px; flex: 0 0 36px; padding-inline: 5px; }
+}
