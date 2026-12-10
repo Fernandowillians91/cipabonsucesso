@@ -6,6 +6,7 @@ Projeto-fonte para transformar o painel da CIPA em um site responsivo, com uma �
 
 - **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes e uma aba vazia de créditos. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
 - **Acesso:** visitantes consultam o conteúdo sem login. A área dos membros exige conta cadastrada. O perfil `viewer` consulta, `editor` altera os conteúdos da CIPA e `admin` também gerencia os acessos e a base.
+- **Usuários:** administradores podem criar logins para a base pela aba “Usuários e acessos”. Cada conta recebe um login no formato `nome.sobrenome` e um perfil de consulta ou edição. O e-mail serve apenas ao cadastro interno do Supabase Auth.
 - **Administração:** membros editores podem cadastrar, editar e excluir reuniões, planos, membros, destaques, indicadores e reportes. A troca de função e o gerenciamento de acesso continuam reservados aos administradores.
 - **Membros de Bonsucesso:** os 23 nomes informados são carregados no protótipo e têm um script SQL próprio para a versão conectada ao banco. As listas são separadas por representação e titularidade; os cadastros podem ser editados.
 - **Reuniões de 2026:** as três reuniões ordinárias de 15/09, 02/10 e 10/11 estão na demonstração e têm um script SQL de carga inicial. Os assuntos aparecem no histórico; participantes ficam como não informados.
@@ -79,7 +80,7 @@ where slug = 'bonsucesso'
 on conflict (user_id, branch_id) do update set role = excluded.role;
 ```
 
-Não há cadastro público de contas. O administrador cria as contas e escolhe quais terão acesso ao painel. O formulário aceita somente o login `primeiro.último`; o e-mail permanece como identificador interno do Supabase Auth e não é aceito para entrar no site. Para cada login, associe um registro em `public.login_aliases`; o acesso a essa tabela é exclusivo do servidor.
+Não há cadastro público de contas. Um administrador da base pode criar contas pela aba **Usuários e acessos**, concedendo perfil de edição ou somente consulta. O login é `primeiro.último`; o e-mail é exigido apenas para o cadastro interno do Supabase Auth e não é aceito para entrar no site. A conta mestre (`admin`) administra os acessos da base; o acesso a `public.login_aliases` é exclusivo do servidor.
 
 Para criar um alias, use o UUID da conta já cadastrada no Auth:
 

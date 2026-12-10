@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import AccessModeTabs from "@/components/access-mode-tabs";
+import AdminUserManagement from "@/components/admin-user-management";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -101,6 +102,7 @@ const tabItems = [
   { id: "highlights", label: "Destaques", icon: "▧" },
   { id: "reports", label: "Reportes", icon: "✉" },
   { id: "safety_metrics", label: "Indicadores", icon: "＋" },
+  { id: "users", label: "Usuários e acessos", icon: "♧" },
 ];
 
 const detailLabels: Record<string, string> = {
@@ -347,7 +349,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
       <header className="admin-topbar">
         <div className="admin-title"><img src="/brand/cipa-bonsucesso-logo.png" alt="" /><div><h1>Gestão da CIPA</h1><p>{email}</p></div></div>
         <div className="admin-top-actions">
-          {branches.length > 1 ? <select className="admin-branch-select" aria-label="Selecionar base" value={branch?.id || ""} onChange={(event) => { setSelectedBranchId(event.target.value); setRows([]); closeForm(); }}>
+          {branches.length > 1 ? <select className="admin-branch-select" aria-label="Selecionar base" value={branch?.id || ""} onChange={(event) => { setSelectedBranchId(event.target.value); setActiveTab("overview"); setRows([]); closeForm(); }}>
             {branches.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.role === "admin" ? "Admin" : item.role === "editor" ? "Editor" : "Consulta"}</option>)}
           </select> : branch ? <span className="admin-branch-select">{branch.name} · {branch.role === "admin" ? "Admin" : branch.role === "editor" ? "Editor" : "Consulta"}</span> : null}
           <AccessModeTabs activeMode="members" visitorHref={visitorHref} />
@@ -360,7 +362,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
         <p>O usuário autenticado ainda não possui uma associação. Um administrador do projeto deve criar a base e vinculá-la à conta pela área SQL do Supabase.</p>
       </section> : <div className="admin-layout">
         <aside className="admin-sidebar"><nav className="admin-nav" aria-label="Módulos administrativos">
-          {tabItems.map((item) => <button key={item.id} type="button" className={`admin-tab ${activeTab === item.id ? "active" : ""}`} onClick={() => startModule(item.id)} aria-current={activeTab === item.id ? "page" : undefined}><span className="admin-tab-icon">{item.icon}</span><span>{item.label}</span></button>)}
+          {tabItems.filter((item) => item.id !== "users" || branch?.role === "admin").map((item) => <button key={item.id} type="button" className={`admin-tab ${activeTab === item.id ? "active" : ""}`} onClick={() => startModule(item.id)} aria-current={activeTab === item.id ? "page" : undefined}><span className="admin-tab-icon">{item.icon}</span><span>{item.label}</span></button>)}
         </nav></aside>
 
         <section className="admin-main">
@@ -370,7 +372,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
             {error ? <p className="form-message error" role="alert">{error}</p> : null}
             {loading ? <div className="admin-loading">Carregando dados…</div> : <div className="admin-overview-grid">{modules.map((item) => <button type="button" className="admin-stat" key={item.id} onClick={() => startModule(item.id)}><span>{item.title}</span><strong>{counts[item.id] ?? 0}</strong></button>)}</div>}
             <div className="admin-toolbar"><p>Os dados publicados aparecem na área aberta do site.</p><Link className="button" href={visitorHref}>Abrir página pública</Link></div>
-          </div> : activeModule ? <div className="panel">
+          </div> : activeTab === "users" && branch?.role === "admin" ? <AdminUserManagement key={branch.id} branchId={branch.id} /> : activeModule ? <div className="panel">
             <div className="admin-main-heading"><div><div className="eyebrow">{branch?.name} · módulo</div><h2>{activeModule.title}</h2><p>{activeModule.description}</p></div>
               {canEdit && activeModule.id !== "reports" && (activeModule.id !== "safety_metrics" || rows.length === 0) ? <button className="button button-primary" type="button" onClick={startCreate}>＋ Adicionar</button> : null}
             </div>

@@ -14,7 +14,7 @@ async function resolveAccountEmail(username: string, config: NonNullable<ReturnT
 
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceRoleKey) {
-    return { email: null, error: "O login de usuário não está configurado no servidor.", status: 503 };
+    return { email: null, error: "O acesso por usuário aguarda uma configuração segura do servidor. Avise o administrador do site.", status: 503 };
   }
 
   const admin = createClient(config.url, serviceRoleKey, {
