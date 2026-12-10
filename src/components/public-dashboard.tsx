@@ -143,7 +143,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
             <h2 id="credits-title">CIPA Bonsucesso 2026–2027</h2>
             <p className="credits-type">Site de transparência</p>
             <div className="credits-details">
-              <div><span>Desenvolvido por</span><strong>Cauany Rocha e Fernando Willians</strong></div>
+              <div><span>Desenvolvido por</span><strong>Fernando Willians</strong></div>
               <div><span>Editado e atualizado por</span><strong>Cauany Rocha</strong></div>
             </div>
           </section> : null}
