@@ -145,7 +145,7 @@ export default function AdminUserManagement({ branchId }: { branchId: string }) 
           <section className="admin-form-wrap admin-form-dialog admin-user-form-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-user-form-title">
             <div className="admin-form-dialog-heading"><h3 id="admin-user-form-title">Novo usuário</h3><button className="admin-form-dialog-close admin-user-form-close" type="button" onClick={() => setFormOpen(false)} aria-label="Fechar formulário">×</button></div>
             {error ? <p className="form-message error" role="alert">{error}</p> : null}
-            <form onSubmit={addUser>
+            <form onSubmit={addUser}>
           <div className="form-grid">
             <div className="field"><label htmlFor="new-username">Login</label><input id="new-username" name="username" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} pattern="[A-Za-z0-9]+(\.[A-Za-z0-9]+)+" placeholder="nome.sobrenome" maxLength={80} required /></div>
             <div className="field"><label htmlFor="new-role">Perfil de acesso</label><select id="new-role" name="role" defaultValue="editor"><option value="editor">Membro editor</option><option value="viewer">Somente consulta</option></select></div>
