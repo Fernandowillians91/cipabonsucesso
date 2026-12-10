@@ -145,6 +145,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
   const [rows, setRows] = useState<RecordRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
+  const [exportingReports, setExportingReports] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<RecordRow | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
@@ -226,6 +227,73 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
     setRows((data || []) as RecordRow[]);
     if (queryError) setError(queryError.message);
     setLoading(false);
+  }
+
+  async function exportReports() {
+    if (!branch || activeModule?.id !== "reports" || exportingReports) return;
+    setExportingReports(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const exportedRows: RecordRow[] = [];
+      const pageSize = 1000;
+      let offset = 0;
+
+      while (true) {
+        const { data, error: queryError } = await supabase
+          .from("reports")
+          .select("report_type, priority, area, description, reporter_name, status, created_at")
+          .eq("branch_id", branch.id)
+          .order("created_at", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (queryError) throw queryError;
+
+        const pageRows = (data || []) as RecordRow[];
+        exportedRows.push(...pageRows);
+        if (pageRows.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      if (!exportedRows.length) throw new Error("Ainda não há reportes para exportar nesta base.");
+
+      const columns: Array<{ title: string; value: (row: RecordRow) => unknown }> = [
+        { title: "Base", value: () => branch.name },
+        { title: "Data e hora do reporte", value: (row) => row.created_at ? new Date(String(row.created_at)).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "" },
+        { title: "Tipo", value: (row) => row.report_type },
+        { title: "Prioridade", value: (row) => row.priority },
+        { title: "Área ou local", value: (row) => row.area },
+        { title: "Descrição", value: (row) => row.description },
+        { title: "Nome informado", value: (row) => row.reporter_name },
+        { title: "Situação", value: (row) => row.status },
+      ];
+      const escapeCell = (value: unknown) => {
+        let text = value === null || value === undefined ? "" : String(value);
+        if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const csv = "\uFEFF" + [
+        columns.map((column) => column.title),
+        ...exportedRows.map((row) => columns.map((column) => column.value(row))),
+      ].map((line) => line.map(escapeCell).join(";")).join("\r\n");
+
+      const blobUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const downloadLink = document.createElement("a");
+      const exportDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date());
+      downloadLink.href = blobUrl;
+      downloadLink.download = `reportes-${branch.slug}-${exportDate}.csv`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setNotice(`${exportedRows.length} reporte(s) exportado(s) em planilha CSV compatível com Excel.`);
+    } catch (exportError) {
+      setError(exportError instanceof Error ? exportError.message : "Não foi possível exportar os reportes.");
+    } finally {
+      setExportingReports(false);
+    }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -376,7 +444,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
             <div className="admin-toolbar"><p>Os dados publicados aparecem na área aberta do site.</p><Link className="button" href={visitorHref}>Abrir página pública</Link></div>
           </div> : activeTab === "users" && branch?.role === "admin" ? <AdminUserManagement key={branch.id} branchId={branch.id} /> : activeModule ? <div className="panel">
             <div className="admin-main-heading"><div><div className="eyebrow">{branch?.name} · módulo</div><h2>{activeModule.title}</h2><p>{activeModule.description}</p></div>
-              {canEdit && activeModule.id !== "reports" && (activeModule.id !== "safety_metrics" || rows.length === 0) ? <button className="button button-primary" type="button" onClick={startCreate}>＋ Adicionar</button> : null}
+              {activeModule.id === "reports" ? <button className="button button-primary" type="button" onClick={() => void exportReports()} disabled={loading || exportingReports || rows.length === 0} title="Baixar todos os reportes desta base em CSV compatível com Excel" aria-label="Exportar reportes para planilha compatível com Excel">{exportingReports ? "Preparando planilha…" : "⇩ Exportar planilha"}</button> : canEdit && (activeModule.id !== "safety_metrics" || rows.length === 0) ? <button className="button button-primary" type="button" onClick={startCreate}>＋ Adicionar</button> : null}
             </div>
             {!canEdit ? <p className="admin-hint">Este perfil tem acesso de consulta. Solicite ao administrador o acesso de membro editor para alterar os dados.</p> : null}
             {notice ? <p className="form-message success" role="status">{notice}</p> : null}
