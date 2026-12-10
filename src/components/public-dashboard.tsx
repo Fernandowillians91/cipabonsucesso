@@ -179,7 +179,6 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
             ))}
           </nav>
           <div className="sidebar-divider" />
-          <Link className="sidebar-secondary-link" href={reportHref}><span className="sidebar-nav-icon" aria-hidden="true">✎</span> Reportes e sugestões</Link>
           <Link className="sidebar-secondary-link" href="/admin"><span className="sidebar-nav-icon" aria-hidden="true">♙</span> Área dos membros</Link>
           <div className="sidebar-note"><span className="sidebar-note-mark">✓</span><div><strong>Prevenção em conjunto</strong><p>Compartilhe riscos e ajude a melhorar a segurança da base.</p></div></div>
         </aside>
@@ -319,6 +318,9 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
       </div>
 
       <footer className="site-footer">Informações públicas da CIPA · {data.branchName}</footer>
+      <Link className="report-floating-button" href={reportHref} aria-label="Reportes e sugestões" title="Reportes e sugestões">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.4 2.4 20h19.2L12 3.4Z" /><path d="M12 9v4.5M12 17h.01" /></svg>
+      </Link>
       {highlightViewer}
     </>
   );

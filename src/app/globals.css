@@ -977,3 +977,13 @@ html[data-theme="dark"] .theme-toggle:hover { background: #414443; }
   .highlight-viewer-banner { min-height: 180px; font-size: 60px; }
   .highlight-viewer-controls .button { min-height: 36px; padding: 8px 10px; font-size: 11px; }
 }
+
+/* Fixed public access to reports and safety suggestions. */
+.report-floating-button { position: fixed; z-index: 70; right: 24px; bottom: 24px; display: grid; width: 58px; height: 58px; place-items: center; color: #fff; background: #078452; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,.32); text-decoration: none; transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.report-floating-button:hover { transform: translateY(-2px); background: #056842; box-shadow: 0 11px 28px rgba(0,0,0,.36); }
+.report-floating-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.report-floating-button svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 650px) {
+  .report-floating-button { right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
+  .report-floating-button svg { width: 24px; height: 24px; }
+}
