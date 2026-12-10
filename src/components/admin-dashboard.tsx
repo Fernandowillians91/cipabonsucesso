@@ -5,6 +5,7 @@ import AccessModeTabs from "@/components/access-mode-tabs";
 import AdminUserManagement from "@/components/admin-user-management";
 import ThemeToggle from "@/components/theme-toggle";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -142,6 +143,7 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
   const branch = branches.find((item) => item.id === selectedBranchId) || branches[0];
   const [activeTab, setActiveTab] = useState("overview");
   const activeModule = modules.find((item) => item.id === activeTab);
+  const formIsOpen = Boolean(activeModule && ((editing === null && Object.keys(formValues).length > 0) || editing !== null));
   const [rows, setRows] = useState<RecordRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
@@ -187,6 +189,16 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
     void load();
     return () => { cancelled = true; };
   }, [activeTab, activeModule, branch, selectedBranchId, supabase]);
+
+  useEffect(() => {
+    if (!formIsOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setEditing(null); setFormValues({}); setSelectedFile(null); } };
+    const focusFrame = window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".admin-form-dialog-close")?.focus());
+    window.addEventListener("keydown", closeOnEscape);
+    return () => { document.body.style.overflow = previousOverflow; window.cancelAnimationFrame(focusFrame); window.removeEventListener("keydown", closeOnEscape); };
+  }, [formIsOpen]);
 
   function startCreate() {
     if (!activeModule) return;
@@ -450,8 +462,11 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
             {notice ? <p className="form-message success" role="status">{notice}</p> : null}
             {error ? <p className="form-message error" role="alert">{error}</p> : null}
 
-            {editing === null && formValues && Object.keys(formValues).length > 0 || editing !== null ? <div className="admin-form-wrap">
-              <h3>{editing ? "Editar registro" : activeModule.id === "reports" ? "Atualizar situação" : "Novo registro"}</h3>
+            {formIsOpen && activeModule && typeof document !== "undefined" ? createPortal(
+              <div className="admin-form-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeForm(); }}>
+                <section className="admin-form-wrap admin-form-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-form-title">
+                  <div className="admin-form-dialog-heading"><h3 id="admin-form-title">{editing ? "Editar registro" : activeModule.id === "reports" ? "Atualizar situação" : "Novo registro"}</h3><button className="admin-form-dialog-close" type="button" onClick={closeForm} aria-label="Fechar formulário">×</button></div>
+                  {error ? <p className="form-message error" role="alert">{error}</p> : null}
               <form onSubmit={save}>
                 <div className="form-grid">{activeModule.fields.map((field) => {
                   const value = formValues[field.name];
@@ -462,8 +477,11 @@ export default function AdminDashboard({ email, branches }: { email: string; bra
                   return <div className="field" key={field.name}><label htmlFor={field.name}>{field.label}</label><input id={field.name} name={field.name} type={field.type} min={field.type === "number" ? "0" : undefined} required={field.required} value={String(value || "")} onChange={(event) => setFormValues((previous) => ({ ...previous, [field.name]: event.target.value }))} placeholder={field.placeholder} /></div>;
                 })}</div>
                 <div className="form-actions">{activeModule.id === "members" && editing && canEdit ? <button className="button button-danger" type="button" onClick={async () => { const removed = await removeRow(editing, `Excluir ${String(editing.name)} da lista de membros?`); if (removed) closeForm(); }}>Excluir membro</button> : null}<button className="button" type="button" onClick={closeForm}>Cancelar</button><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Salvando…" : activeModule.id === "reports" ? "Atualizar situação" : "Salvar"}</button></div>
-              </form>
-            </div> : null}
+                  </form>
+                </section>
+              </div>,
+              document.body,
+            ) : null}
 
             {loading ? <div className="admin-loading">Carregando registros…</div> : rows.length ? <div className="admin-list">{rows.map((row) => {
               const photoPath = activeModule.id === "members" ? row.photo_path : activeModule.id === "highlights" ? row.image_path : null;
