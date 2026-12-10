@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getSupabaseConfig, getSupabaseServerSecretKey } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +12,12 @@ async function resolveAccountEmail(username: string, config: NonNullable<ReturnT
     return { email: null, error: invalidCredentials, status: 401 };
   }
 
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceRoleKey) {
+  const serverSecretKey = getSupabaseServerSecretKey();
+  if (!serverSecretKey) {
     return { email: null, error: "O acesso por usuário aguarda uma configuração segura do servidor. Avise o administrador do site.", status: 503 };
   }
 
-  const admin = createClient(config.url, serviceRoleKey, {
+  const admin = createClient(config.url, serverSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const { data: alias, error: aliasError } = await admin

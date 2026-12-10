@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getSupabaseConfig, getSupabaseServerSecretKey } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
@@ -31,12 +31,12 @@ async function authorizeBranchAdmin(branchId: string): Promise<Authorization> {
     return { response: NextResponse.json({ error: "Somente o admin mestre desta base pode gerenciar usuários." }, { status: 403 }) };
   }
 
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceRoleKey) {
+  const serverSecretKey = getSupabaseServerSecretKey();
+  if (!serverSecretKey) {
     return { response: NextResponse.json({ error: "O cadastro de usuários aguarda uma configuração segura do servidor." }, { status: 503 }) };
   }
 
-  const admin = createClient(config.url, serviceRoleKey, {
+  const admin = createClient(config.url, serverSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   return { admin, userId: authData.user.id };

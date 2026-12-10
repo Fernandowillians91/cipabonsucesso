@@ -4,3 +4,7 @@ export function getSupabaseConfig() {
   if (!url || !publishableKey) return null;
   return { url, publishableKey };
 }
+
+export function getSupabaseServerSecretKey() {
+  return process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || null;
+}

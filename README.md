@@ -38,7 +38,7 @@ Os módulos administrativos compartilham componentes e seguem configurações po
 
 1. Instale Node.js LTS.
 2. Crie um projeto no Supabase.
-3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase. Para login com `primeiro.último`, configure também a chave `SUPABASE_SERVICE_ROLE_KEY` somente no servidor.
+3. Copie `.env.example` para `.env.local` e informe a URL e a chave publicável do Supabase. Para login por usuário e cadastro de contas, configure `SUPABASE_SECRET_KEY` somente no servidor.
 4. No SQL Editor do Supabase, execute as migrações `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_member_representation.sql`, `supabase/migrations/003_action_period_label.sql`, `supabase/migrations/004_action_follow_up_status.sql`, `supabase/migrations/20261209205221_branch_editor_role.sql` e `supabase/migrations/20261209233541_username_login_aliases.sql`, nessa ordem.
 5. Cadastre a base e o primeiro administrador conforme a seção abaixo.
 6. No terminal desta pasta, rode `npm install` e depois `npm run dev`.
@@ -96,10 +96,10 @@ on conflict (user_id) do update set username = excluded.username;
 
 1. Envie esta pasta para um repositório GitHub.
 2. Importe o repositório na Vercel.
-3. Em **Project Settings → Environment Variables**, configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_CIPA_BRANCH_SLUG`. Para autenticação por alias, adicione `SUPABASE_SERVICE_ROLE_KEY` como variável privada do servidor.
+3. Em **Project Settings → Environment Variables**, configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_CIPA_BRANCH_SLUG`. Para login por usuário e cadastro de contas, adicione `SUPABASE_SECRET_KEY` como variável privada do servidor usando a chave **Secret** do Supabase (`sb_secret_...`).
 4. Publique o projeto e confirme o endereço de retorno do Auth do Supabase com o domínio publicado.
 
-Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. Configure `SUPABASE_SERVICE_ROLE_KEY` como variável privada do servidor na Vercel; nunca a coloque no navegador, no GitHub ou em variáveis `NEXT_PUBLIC_*`. O isolamento dos registros depende das políticas RLS incluídas na migração.
+Use apenas a chave publicável nas variáveis `NEXT_PUBLIC_*`. A chave **Secret** do Supabase tem acesso privilegiado: guarde-a somente em `SUPABASE_SECRET_KEY` na Vercel ou no ambiente local do servidor, nunca no navegador ou no GitHub. O sistema ainda aceita `SUPABASE_SERVICE_ROLE_KEY` como compatibilidade para a chave antiga. O isolamento dos registros depende das políticas RLS incluídas na migração.
 
 ## Cuidados com dados e imagens
 
