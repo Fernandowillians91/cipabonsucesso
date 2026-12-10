@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { PublicDashboardData, PublicMember } from "@/lib/data/types";
 import AccessModeTabs from "@/components/access-mode-tabs";
 import ThemeToggle from "@/components/theme-toggle";
+import QrCodeButton from "@/components/qr-code-button";
 
 const memberGroups = [
   { representation: "Representantes dos empregados", membershipType: "Titular", title: "Representantes dos empregados · titulares" },
@@ -47,6 +48,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
       : `/painel/${section}`;
   const page = sectionCopy[activeSection];
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const normalizedQuery = normalizeSearch(searchQuery.trim());
   const matches = (...values: Array<string | number>) => !normalizedQuery || normalizeSearch(values.join(" ")).includes(normalizedQuery);
@@ -62,10 +64,10 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
   const ongoingPlans = data.actionPlans.filter((plan) => /aberta|acompan|pendente/i.test(plan.status)).slice(0, 3);
 
   useEffect(() => {
-    if (activeSection !== "destaques" || slides.length < 2) return;
-    const timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % slides.length), 6500);
-    return () => window.clearInterval(timer);
-  }, [activeSection, slides.length]);
+    if (activeSection !== "destaques" || slides.length < 2 || isPaused) return;
+    const timer = window.setTimeout(() => setActiveIndex((index) => (index + 1) % slides.length), 15000);
+    return () => window.clearTimeout(timer);
+  }, [activeIndex, activeSection, isPaused, slides.length]);
 
   function formatDays(value: number | null) {
     return value === null ? "—" : value.toLocaleString("pt-BR");
@@ -92,6 +94,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
           </nav>
           <div className="header-actions">
             <Link className="header-action report-action" href={reportHref}><span aria-hidden="true">＋</span> Reporte</Link>
+            <QrCodeButton href={branchHomeHref} />
             <AccessModeTabs activeMode="visitor" visitorHref={branchHomeHref} />
             <ThemeToggle />
             <span className="header-avatar" aria-label="Base Bonsucesso">CB</span>
@@ -176,6 +179,9 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
                     {current.illustrative && current.sourceUrl && current.sourceName ? <a className="feature-credit" href={current.sourceUrl} target="_blank" rel="noreferrer">Imagem ilustrativa · {current.sourceName}</a> : null}
                   </div>
                 </div> : <div className="carousel-empty"><div><strong>{normalizedQuery ? "Nenhum destaque encontrado" : "Adicione um destaque"}</strong><p>{normalizedQuery ? "Tente outro termo de busca." : "Fotos e banners aparecerão aqui."}</p></div></div>}
+                {slides.length > 1 ? <button className="carousel-pause" type="button" onClick={() => setIsPaused((paused) => !paused)} aria-pressed={isPaused} aria-label={isPaused ? "Retomar a troca automática dos destaques" : "Pausar a troca automática dos destaques"}>
+                  <span aria-hidden="true">{isPaused ? "▶" : "Ⅱ"}</span><span>{isPaused ? "Retomar" : "Pausar"}</span>
+                </button> : null}
               </div>
               {slides.length > 1 ? <div className="carousel-controls">
                 <div className="carousel-arrows">
@@ -225,8 +231,14 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
           <section className="context-card safety-context">
             <div className="context-card-heading"><div><h2>Dias sem acidente</h2><p>Com perda de tempo · {data.branchName}</p></div><span aria-hidden="true">✚</span></div>
             <div className="safety-board" role="group" aria-label="Indicadores de acidentes com perda de tempo">
-              <div className="safety-board-body"><div className="safety-board-kicker">ESTAMOS TRABALHANDO</div><div className="safety-board-line">HÁ <span className="safety-count-box">{formatDays(data.daysWithoutAccident)}</span> DIAS</div><div className="safety-board-line long">SEM ACIDENTES COM PERDA DE TEMPO</div><div className="safety-board-line long">NOSSO RECORDE É DE <span className="safety-count-box">{formatDays(data.recordDays)}</span> DIAS.</div></div>
-              <div className="safety-board-footer"><span className="safety-board-mark" aria-hidden="true">+</span><span>COLABORE PARA MELHORAR ESTE ÍNDICE</span></div>
+              <div className="safety-board-header"><img className="safety-board-logo" src="/brand/cipa-bonsucesso-logo.png" alt="" /><span className="safety-board-title">CONTROLE ESTATÍSTICO<br />DE ACIDENTES</span></div>
+              <div className="safety-board-body">
+                <div className="safety-board-kicker">ESTAMOS TRABALHANDO</div>
+                <div className="safety-board-line"><span>HÁ</span><span className="safety-count-box">{formatDays(data.daysWithoutAccident)}</span><span>DIAS SEM ACIDENTES!</span></div>
+                <div className="safety-board-line safety-record-line"><span>NOSSO RECORDE É DE</span><span className="safety-count-box">{formatDays(data.recordDays)}</span><span>DIAS.</span></div>
+              </div>
+              <div className="safety-board-appeal">COLABORE VOCÊ TAMBÉM PARA BATERMOS ESSE RECORDE</div>
+              <div className="safety-board-footer">SEGURANÇA NO TRABALHO É VIDA!</div>
             </div>
           </section>
 

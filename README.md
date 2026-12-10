@@ -4,7 +4,7 @@ Projeto-fonte para transformar o painel da CIPA em um site responsivo, com uma �
 
 ## O que já está preparado
 
-- **Área pública:** destaques rotativos, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes e créditos de autoria. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
+- **Área pública:** destaques que alternam a cada 15 segundos com controle de pausa, quadro de dias sem acidente, reuniões, planos de ação, membros, reportes, créditos de autoria e um botão de QR Code para compartilhar a página da base. A página principal usa a base padrão; cada base ativa também pode ser aberta em `/bases/slug-da-base`.
 - **Acesso:** visitantes consultam o conteúdo sem login. A área dos membros exige conta cadastrada. O perfil `viewer` consulta, `editor` altera os conteúdos da CIPA e `admin` também gerencia os acessos e a base.
 - **Usuários:** administradores podem criar logins pela aba “Usuários e acessos” e revogar o acesso de membros por base. A conta mestre é protegida; o login só é desativado quando não resta vínculo com outra base.
 - **Administração:** membros editores podem cadastrar, editar e excluir reuniões, planos, membros, destaques, indicadores e reportes. A troca de função e o gerenciamento de acesso continuam reservados aos administradores.
