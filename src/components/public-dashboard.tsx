@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PublicDashboardData, PublicMember } from "@/lib/data/types";
 import AccessModeTabs from "@/components/access-mode-tabs";
 import ThemeToggle from "@/components/theme-toggle";
@@ -49,6 +50,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
   const page = sectionCopy[activeSection];
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [openedSlideId, setOpenedSlideId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const normalizedQuery = normalizeSearch(searchQuery.trim());
   const matches = (...values: Array<string | number>) => !normalizedQuery || normalizeSearch(values.join(" ")).includes(normalizedQuery);
@@ -60,6 +62,8 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
   const unclassifiedMembers = members.filter((member) => !memberGroups.some((group) => group.representation === member.representation && group.membershipType === member.membershipType));
   const activeActionCount = data.actionPlans.filter((plan) => /aberta|acompan|pendente/i.test(plan.status)).length;
   const current = slides.length ? slides[activeIndex % slides.length] : null;
+  const openedSlideIndex = openedSlideId ? slides.findIndex((slide) => slide.id === openedSlideId) : -1;
+  const openedSlide = openedSlideIndex >= 0 ? slides[openedSlideIndex] : null;
   const latestMeeting = data.meetings[0];
   const ongoingPlans = data.actionPlans.filter((plan) => /aberta|acompan|pendente/i.test(plan.status)).slice(0, 3);
 
@@ -69,10 +73,71 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
     return () => window.clearTimeout(timer);
   }, [activeIndex, activeSection, isPaused, slides.length]);
 
+  useEffect(() => {
+    if (!openedSlide) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenedSlideId(null);
+      if (event.key === "ArrowRight" && slides.length > 1) {
+        event.preventDefault();
+        const nextIndex = (openedSlideIndex + 1) % slides.length;
+        setOpenedSlideId(slides[nextIndex].id);
+        setActiveIndex(nextIndex);
+        setIsPaused(true);
+      }
+      if (event.key === "ArrowLeft" && slides.length > 1) {
+        event.preventDefault();
+        const previousIndex = (openedSlideIndex - 1 + slides.length) % slides.length;
+        setOpenedSlideId(slides[previousIndex].id);
+        setActiveIndex(previousIndex);
+        setIsPaused(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [openedSlide, openedSlideIndex, slides]);
+
+  function openHighlight(slideId: string, index: number) {
+    setActiveIndex(index);
+    setIsPaused(true);
+    setOpenedSlideId(slideId);
+  }
+
+  function moveHighlightViewer(offset: number) {
+    if (!slides.length) return;
+    const nextIndex = (openedSlideIndex + offset + slides.length) % slides.length;
+    setOpenedSlideId(slides[nextIndex].id);
+    setActiveIndex(nextIndex);
+    setIsPaused(true);
+  }
   function formatDays(value: number | null) {
     return value === null ? "—" : value.toLocaleString("pt-BR");
   }
 
+  const highlightViewer = openedSlide && typeof document !== "undefined" ? createPortal(
+    <div className="highlight-viewer-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setOpenedSlideId(null); }}>
+      <section className="highlight-viewer" role="dialog" aria-modal="true" aria-labelledby="highlight-viewer-title">
+        <div className="highlight-viewer-top">
+          <span className="eyebrow">Destaque {openedSlideIndex + 1} de {slides.length}</span>
+          <button className="highlight-viewer-close" type="button" onClick={() => setOpenedSlideId(null)} aria-label="Fechar destaque">×</button>
+        </div>
+        <div className={"highlight-viewer-content" + (openedSlide.imageUrl ? " has-image" : " no-image")}>
+          {openedSlide.imageUrl ? <div className="highlight-viewer-media"><img src={openedSlide.imageUrl} alt={openedSlide.title} /></div> : <div className="highlight-viewer-banner" aria-hidden="true"><span>✦</span></div>}
+          <div className="highlight-viewer-copy">
+            <span className="highlight-viewer-kind">{openedSlide.illustrative ? "Inspiração de segurança" : openedSlide.kind === "photo" ? "Ação da CIPA" : "Mensagem da CIPA"}</span>
+            <h2 id="highlight-viewer-title">{openedSlide.title}</h2>
+            {openedSlide.description ? <p>{openedSlide.description}</p> : <p>Confira este destaque da CIPA da base {data.branchName}.</p>}
+            {openedSlide.illustrative && openedSlide.sourceUrl && openedSlide.sourceName ? <a className="highlight-viewer-source" href={openedSlide.sourceUrl} target="_blank" rel="noreferrer">Imagem ilustrativa · {openedSlide.sourceName}</a> : null}
+          </div>
+        </div>
+        {slides.length > 1 ? <div className="highlight-viewer-controls">
+          <button className="button" type="button" onClick={() => moveHighlightViewer(-1)} aria-label="Destaque anterior">‹ Anterior</button>
+          <span>{openedSlideIndex + 1} / {slides.length}</span>
+          <button className="button" type="button" onClick={() => moveHighlightViewer(1)} aria-label="Próximo destaque">Próximo ›</button>
+        </div> : null}
+      </section>
+    </div>,
+    document.body,
+  ) : null;
   return (
     <>
       <header className="site-header">
@@ -155,14 +220,13 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
             <section className="stories-panel" aria-label="Destaques recentes">
               <div className="stories-heading"><h2>Destaques</h2><Link href="/admin">Gerenciar</Link></div>
               <div className="stories-row">
-                <Link className="story-card story-create" href="/admin"><span className="story-create-plus">＋</span><strong>Adicionar destaque</strong></Link>
-                {slides.map((slide, index) => <article className="story-card" key={slide.id} aria-label={slide.title}>
+                {slides.map((slide, index) => <button className={"story-card " + (index === activeIndex % slides.length ? "active" : "")} type="button" key={slide.id} aria-label={"Abrir destaque: " + slide.title} onClick={() => openHighlight(slide.id, index)}>
                   {slide.imageUrl ? <img src={slide.imageUrl} alt="" /> : <div className="story-banner-art" aria-hidden="true"><span>✦</span></div>}
                   <span className="story-shade" />
                   <span className="story-avatar" aria-hidden="true">C</span>
                   <strong>{slide.title}</strong>
                   <span className="story-number">{index + 1}</span>
-                </article>)}
+                </button>)}
                 {!slides.length && normalizedQuery ? <div className="story-search-empty">Nenhum destaque encontrado.</div> : null}
               </div>
             </section>
@@ -178,7 +242,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
                     <h2>{current.title}</h2><p>{current.description}</p>
                     {current.illustrative && current.sourceUrl && current.sourceName ? <a className="feature-credit" href={current.sourceUrl} target="_blank" rel="noreferrer">Imagem ilustrativa · {current.sourceName}</a> : null}
                   </div>
-                </div> : <div className="carousel-empty"><div><strong>{normalizedQuery ? "Nenhum destaque encontrado" : "Adicione um destaque"}</strong><p>{normalizedQuery ? "Tente outro termo de busca." : "Fotos e banners aparecerão aqui."}</p></div></div>}
+                </div> : <div className="carousel-empty"><div><strong>{normalizedQuery ? "Nenhum destaque encontrado" : "Nenhum destaque publicado"}</strong><p>{normalizedQuery ? "Tente outro termo de busca." : "Fotos e banners publicados pela CIPA aparecerão aqui."}</p></div></div>}
                 {slides.length > 1 ? <button className="carousel-pause" type="button" onClick={() => setIsPaused((paused) => !paused)} aria-pressed={isPaused} aria-label={isPaused ? "Retomar a troca automática dos destaques" : "Pausar a troca automática dos destaques"}>
                   <span aria-hidden="true">{isPaused ? "▶" : "Ⅱ"}</span><span>{isPaused ? "Retomar" : "Pausar"}</span>
                 </button> : null}
@@ -255,6 +319,7 @@ export default function PublicDashboard({ data, activeSection = "destaques" }: {
       </div>
 
       <footer className="site-footer">Informações públicas da CIPA · {data.branchName}</footer>
+      {highlightViewer}
     </>
   );
 }
